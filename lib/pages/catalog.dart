@@ -1,19 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:flutter_application_1/colors.dart';
-import 'package:flutter_application_1/components/components.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/model/product_model.dart';
+import 'package:flutter_application_1/providers/cart_provider.dart';
 import 'package:flutter_application_1/pages/card_product.dart';
 import 'package:flutter_application_1/pages/cart.dart';
 
-// Data dummy (minimal 4 produk)
-const List<Map<String, dynamic>> products = [
-  {'name': 'Kopi Susu', 'price': 18000, 'image': 'https://picsum.photos/seed/kopi/300/300'},
-  {'name': 'Teh Tarik', 'price': 15000, 'image': 'https://picsum.photos/seed/teh/300/300'},
-  {'name': 'Roti Bakar', 'price': 20000, 'image': 'https://picsum.photos/seed/roti/300/300'},
-  {'name': 'Nasi Goreng', 'price': 28000, 'image': 'https://picsum.photos/seed/nasi/300/300'},
-];
-
-// StatefulWidget karena RegularFormInput wajib controller
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key});
 
@@ -22,114 +13,79 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  final searchController = TextEditingController();
+  String _query = '';
 
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
+  // Data produk dummy (statis)
+  static const List<Product> _products = [
+    Product(id: '1', name: 'Buah Anggur', price: 5000, stock: 50, unit: 'kg'),
+    Product(id: '2', name: 'Buah Rambutan', price: 15000, stock: 30, unit: 'kg'),
+    Product(id: '3', name: 'Buah Apel', price: 12000, stock: 40, unit: 'kg'),
+    Product(id: '4', name: 'Buah Jeruk', price: 9000, stock: 25, unit: 'kg'),
+    Product(id: '5', name: 'Buah Mangga', price: 18000, stock: 20, unit: 'kg'),
+    Product(id: '6', name: 'Buah Pisang', price: 8000, stock: 60, unit: 'sisir'),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    // watch: UI bergantung pada data keranjang (badge ikut berubah)
+    final cart = context.watch<CartProvider>();
+
+    final filtered = _products
+        .where((p) => p.name.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kasir'),
-        centerTitle: false,
-      ),
-      body: Column(
-        children: [
-          _searchBar(),
-          Expanded(child: _gridProduk()),
-        ],
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: _keranjang(),
-    );
-  }
-
-  // Search bar
-  Widget _searchBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: RegularFormInput(
-        controller: searchController,
-        hint: 'Cari nama barang atau SKU',
-        prefix: const Icon(Icons.search, size: 22),
-      ),
-    );
-  }
-
-  // Grid produk
-  Widget _gridProduk() {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 3 / 4,
-      ),
-      itemCount: products.length,
-      itemBuilder: (context, index) {
-        final p = products[index];
-        return CardProduct(
-          name: p['name'],
-          price: p['price'],
-          imageUrl: p['image'],
-        );
-      },
-    );
-  }
-
-  // Keranjang melayang
-  Widget _keranjang() {
-    final rupiah = NumberFormat.currency(
-      locale: 'id',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const CheckoutPage()),
-            );
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
+      appBar: AppBar(title: const Text('Katalog Produk')),
+      body: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            // Search bar
+            TextField(
+              onChanged: (value) => setState(() => _query = value),
+              decoration: const InputDecoration(
+                hintText: 'Cari nama barang',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
-            child: Row(
-              spacing: 12,
-              children: [
-                const Icon(Icons.shopping_cart, color: AppColors.white),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const RegularText.semiBold('3 Item',
-                          color: AppColors.white),
-                      RegularText.semiBold(
-                        rupiah.format(45000),
-                        color: AppColors.white,
+            const SizedBox(height: 12),
+            // Grid produk
+            Expanded(
+              child: filtered.isEmpty
+                  ? const Center(child: Text('Produk tidak ditemukan'))
+                  : GridView.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 0.75,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
                       ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.white),
-              ],
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        return ProductCard(product: filtered[index]);
+                      },
+                    ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
+      // Badge keranjang di Floating Action Button
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartPage()),
+          );
+        },
+        child: Badge(
+          label: Text('${cart.items.length}'),
+          isLabelVisible: cart.items.isNotEmpty,
+          child: const Icon(Icons.shopping_cart),
+        ),
+      ),
     );
   }
 }
