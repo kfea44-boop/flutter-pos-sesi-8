@@ -9,7 +9,7 @@ class ProductCard extends StatelessWidget {
 
   const ProductCard({super.key, required this.product});
 
-  String _rupiah(double value) {
+  String _rupiah(num value) {
     return NumberFormat.currency(
       locale: 'id',
       symbol: 'Rp ',
@@ -24,71 +24,58 @@ class ProductCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Area foto produk (placeholder ikon)
           Expanded(
             child: Container(
               width: double.infinity,
               color: Colors.grey.shade200,
               child: const Icon(
-                Icons.shopping_basket_outlined,
-                size: 48,
+                Icons.inventory_2_outlined,
+                size: 44,
                 color: Colors.grey,
               ),
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+            child: Text(
+              product.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              _rupiah(product.price),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Stok: ${product.stock}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${_rupiah(product.price)}/${product.unit}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
-                      ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  context.read<CartProvider>().addProduct(product);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${product.name} ditambahkan ke keranjang'),
+                      duration: const Duration(milliseconds: 800),
                     ),
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: () {
-                          // read: dipakai di dalam callback untuk menjalankan aksi
-                          context.read<CartProvider>().addToCart(product);
-
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${product.name} masuk keranjang!'),
-                              duration: const Duration(seconds: 1),
-                            ),
-                          );
-                        },
-                        child: const Icon(Icons.add),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  );
+                },
+                icon: const Icon(Icons.add_shopping_cart, size: 18),
+                label: const Text('Tambah'),
+              ),
             ),
           ),
         ],

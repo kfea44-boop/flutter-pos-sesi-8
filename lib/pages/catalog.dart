@@ -1,90 +1,77 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_application_1/model/product_model.dart';
-import 'package:flutter_application_1/providers/cart_provider.dart';
 import 'package:flutter_application_1/pages/card_product.dart';
 import 'package:flutter_application_1/pages/cart.dart';
+import 'package:flutter_application_1/providers/cart_provider.dart';
 
-class CatalogPage extends StatefulWidget {
+class CatalogPage extends StatelessWidget {
   const CatalogPage({super.key});
 
-  @override
-  State<CatalogPage> createState() => _CatalogPageState();
-}
-
-class _CatalogPageState extends State<CatalogPage> {
-  String _query = '';
-
-  // Data produk dummy (statis)
   static const List<Product> _products = [
-    Product(id: '1', name: 'Buah Anggur', price: 5000, stock: 50, unit: 'kg'),
-    Product(id: '2', name: 'Buah Rambutan', price: 15000, stock: 30, unit: 'kg'),
-    Product(id: '3', name: 'Buah Apel', price: 12000, stock: 40, unit: 'kg'),
-    Product(id: '4', name: 'Buah Jeruk', price: 9000, stock: 25, unit: 'kg'),
-    Product(id: '5', name: 'Buah Mangga', price: 18000, stock: 20, unit: 'kg'),
-    Product(id: '6', name: 'Buah Pisang', price: 8000, stock: 60, unit: 'sisir'),
+    Product(id: 'p1', name: 'Kopi Susu Gula Aren', price: 18000, stock: 25, unit: 'cup'),
+    Product(id: 'p2', name: 'Roti Bakar Coklat', price: 15000, stock: 15, unit: 'porsi'),
+    Product(id: 'p3', name: 'Air Mineral 600ml', price: 5000, stock: 40, unit: 'botol'),
+    Product(id: 'p4', name: 'Nasi Goreng Spesial', price: 25000, stock: 12, unit: 'porsi'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // watch: UI bergantung pada data keranjang (badge ikut berubah)
-    final cart = context.watch<CartProvider>();
-
-    final filtered = _products
-        .where((p) => p.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
+    final totalItems = context.watch<CartProvider>().totalItems;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Katalog Produk')),
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            // Search bar
-            TextField(
-              onChanged: (value) => setState(() => _query = value),
-              decoration: const InputDecoration(
-                hintText: 'Cari nama barang',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-                isDense: true,
+      appBar: AppBar(
+        title: const Text('Katalog Kasir'),
+        actions: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Buka keranjang',
+                icon: const Icon(Icons.shopping_cart_outlined),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CartPage()),
+                  );
+                },
               ),
-            ),
-            const SizedBox(height: 12),
-            // Grid produk
-            Expanded(
-              child: filtered.isEmpty
-                  ? const Center(child: Text('Produk tidak ditemukan'))
-                  : GridView.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.75,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        return ProductCard(product: filtered[index]);
-                      },
+              if (totalItems > 0)
+                Positioned(
+                  right: 6,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-            ),
-          ],
-        ),
+                    child: Text(
+                      '$totalItems',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
-      // Badge keranjang di Floating Action Button
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CartPage()),
-          );
-        },
-        child: Badge(
-          label: Text('${cart.items.length}'),
-          isLabelVisible: cart.items.isNotEmpty,
-          child: const Icon(Icons.shopping_cart),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: _products.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.78,
         ),
+        itemBuilder: (context, index) {
+          return ProductCard(product: _products[index]);
+        },
       ),
     );
   }

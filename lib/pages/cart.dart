@@ -6,7 +6,7 @@ import 'package:flutter_application_1/providers/cart_provider.dart';
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
 
-  String _rupiah(double value) {
+  String _formatRupiah(double value) {
     return NumberFormat.currency(
       locale: 'id',
       symbol: 'Rp ',
@@ -16,78 +16,130 @@ class CartPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<CartProvider>();
-
-    final subtotal = cart.totalPrice;
-    final ppn = subtotal * 0.11; // PPN 11%
-    final tagihan = subtotal + ppn;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar Pesanan')),
-      body: cart.items.isEmpty
-          // Empty state
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.shopping_cart_outlined,
-                      size: 64, color: Colors.grey),
-                  SizedBox(height: 8),
-                  Text('Keranjang masih kosong'),
-                ],
+      appBar: AppBar(
+        title: const Text('Keranjang Belanja'),
+        actions: [
+          Consumer<CartProvider>(
+            builder: (context, cart, child) {
+              if (cart.items.isEmpty) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: 'Kosongkan keranjang',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => cart.clearCart(),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Consumer<CartProvider>(
+        builder: (context, cart, child) {
+          if (cart.items.isEmpty) {
+            return const Center(
+              child: Text(
+                'Keranjang masih kosong.\nTambahkan produk dari katalog.',
+                textAlign: TextAlign.center,
               ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: cart.items.length,
-              itemBuilder: (context, index) {
-                final item = cart.items[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(item.name),
-                    subtitle: Text('${_rupiah(item.price)}/${item.unit}'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.remove_circle_outline),
-                      onPressed: () {
-                        context.read<CartProvider>().removeFromCart(item);
-                      },
+            );
+          }
+
+          return Column(
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  itemCount: cart.items.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final item = cart.items[index];
+                    return ListTile(
+                      title: Text(
+                        item.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        '${_formatRupiah(item.price)} • Subtotal: ${_formatRupiah(item.subtotal)}',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Kurangi kuantitas',
+                            icon: const Icon(Icons.remove_circle_outline),
+                            onPressed: () => cart.decrementQuantity(item.id),
+                          ),
+                          SizedBox(
+                            width: 28,
+                            child: Text(
+                              '${item.quantity}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Tambah kuantitas',
+                            icon: const Icon(Icons.add_circle_outline),
+                            onPressed: () => cart.incrementQuantity(item.id),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SafeArea(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(
+                      top: BorderSide(color: Theme.of(context).dividerColor),
                     ),
                   ),
-                );
-              },
-            ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border(top: BorderSide(color: Colors.grey.shade300)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _row('Jumlah Pesanan', '${cart.items.length} item'),
-              _row('Subtotal', _rupiah(subtotal)),
-              _row('Pajak (PPN 11%)', _rupiah(ppn)),
-              const Divider(),
-              _row('Estimasi Tagihan', _rupiah(tagihan), bold: true),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Total (${cart.totalItems} item)',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          Text(
+                            _formatRupiah(cart.totalAmount),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () {
+                            final totalText = _formatRupiah(cart.totalAmount);
+                            cart.clearCart();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Transaksi selesai ($totalText)'),
+                              ),
+                            );
+                          },
+                          child: const Text('Checkout'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _row(String label, String value, {bool bold = false}) {
-    final style = TextStyle(
-      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-      fontSize: bold ? 16 : 14,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: style), Text(value, style: style)],
+          );
+        },
       ),
     );
   }

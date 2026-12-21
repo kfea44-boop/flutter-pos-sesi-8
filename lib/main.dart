@@ -1,26 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_application_1/pages/cart.dart';
+import 'package:flutter_application_1/pages/catalog.dart';
+import 'package:flutter_application_1/pages/main.dart';
 import 'package:flutter_application_1/providers/cart_provider.dart';
-import 'package:flutter_application_1/pages/login.dart';
 
 void main() {
   runApp(
     ChangeNotifierProvider(
-      create: (context) => CartProvider(),
-      child: const MyApp(),
+      create: (_) => CartProvider(),
+      child: const PosKasirApp(),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class PosKasirApp extends StatelessWidget {
+  const PosKasirApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'POS Kasir',
-      home: const LoginPage(),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        useMaterial3: true,
+      ),
+      home: const MainPage(),
+      routes: {
+        '/main': (_) => const MainPage(),
+        '/catalog': (_) => const CatalogPage(),
+        '/cart': (_) => const CartPage(),
+      },
     );
   }
 }
